@@ -1,11 +1,14 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"github.com/fantasticmao/csv-to-ical/app"
 	"github.com/fantasticmao/csv-to-ical/common"
 	"github.com/fantasticmao/csv-to-ical/log"
 	"github.com/gin-gonic/gin"
+	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"path"
@@ -57,20 +60,23 @@ func main() {
 	r.GET("/remote", metrics, app.RemoteHandler())
 	for owner, provider := range appConfig.CsvProviders {
 		if handler, err := app.LocalHandler(configDir, provider); err != nil {
-			log.Panic(err, "register HTTP handler error")
+			log.Panic(err, "register HTTP handler %q", owner)
 		} else {
 			r.GET("/local/"+owner, metrics, handler)
 		}
 	}
 	r.GET("/metrics", app.MetricHandler())
 
+	ln, err := net.Listen("tcp", appConfig.BindAddress)
+	if err != nil {
+		log.Panic(err, "listen on %s", appConfig.BindAddress)
+	}
+	log.Info("start HTTP server success, bind address: %v", appConfig.BindAddress)
 	go func() {
-		if err := r.Run(appConfig.BindAddress); err != nil {
-			log.Error("start HTTP server error: %v", err.Error())
+		if err := r.RunListener(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Error("serve HTTP: %v", err)
 		}
 	}()
-
-	log.Info("start HTTP server success, bind address: %v", appConfig.BindAddress)
 
 	sigCh := make(chan os.Signal)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)

@@ -3,13 +3,17 @@ package csv
 import (
 	"encoding/base64"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"github.com/fantasticmao/csv-to-ical/common"
 	"io"
+	"net/http"
 	"os"
 	"strconv"
 	"strings"
 )
+
+var ErrUpstream = errors.New("upstream csv")
 
 type Event struct {
 	Name         string
@@ -22,26 +26,38 @@ type Event struct {
 func ParseEventFromFile(csvFile string) ([]Event, error) {
 	file, err := os.Open(csvFile)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("open csv file %q: %w", csvFile, err)
 	}
+	defer file.Close()
 
-	return parseEvent(file)
+	events, err := parseEvent(file)
+	if err != nil {
+		return nil, fmt.Errorf("parse csv file %q: %w", csvFile, err)
+	}
+	return events, nil
 }
 
 func ParseEventFromUrl(csvUrl string) ([]Event, error) {
 	resp, err := common.HttpGet(csvUrl)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: fetch csv url %q: %w", ErrUpstream, csvUrl, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%w: fetch csv url %q: status %s", ErrUpstream, csvUrl, resp.Status)
 	}
 
-	defer resp.Body.Close()
-	return parseEvent(resp.Body)
+	events, err := parseEvent(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("parse csv url %q: %w", csvUrl, err)
+	}
+	return events, nil
 }
 
 func ParseEventFromBase64(data string) ([]Event, error) {
 	decoded, err := base64.StdEncoding.DecodeString(data)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("decode base64 csv: %w", err)
 	}
 	reader := strings.NewReader(string(decoded))
 	return parseEvent(reader)
@@ -49,8 +65,9 @@ func ParseEventFromBase64(data string) ([]Event, error) {
 
 func parseEvent(reader io.Reader) ([]Event, error) {
 	csvReader := csv.NewReader(reader)
+	csvReader.FieldsPerRecord = -1
 
-	var nameIdx, monthIdx, dayIdx, yearIdx, calTypeIdx int
+	nameIdx, monthIdx, dayIdx, yearIdx, calTypeIdx := -1, -1, -1, -1, -1
 	var events []Event
 	for i := 0; ; i++ {
 		record, err := csvReader.Read()
@@ -58,7 +75,7 @@ func parseEvent(reader io.Reader) ([]Event, error) {
 			break
 		}
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("read csv at line %d: %w", i, err)
 		}
 
 		if i == 0 {
@@ -72,33 +89,67 @@ func parseEvent(reader io.Reader) ([]Event, error) {
 					dayIdx = idx
 				case "year":
 					yearIdx = idx
-				case "calendar_type", "calendarType":
+				case "calendar_type", "calendartype":
 					calTypeIdx = idx
 				}
 			}
-		} else {
-			event, err := newEvent(record[nameIdx], record[monthIdx], record[dayIdx],
-				record[yearIdx], record[calTypeIdx])
-			if err != nil {
-				return nil, fmt.Errorf("new csv event error at line: '%v' in record: '%v', cause by %v",
-					i, record, err.Error())
+			if missing := missingColumns(nameIdx, monthIdx, dayIdx, yearIdx, calTypeIdx); len(missing) > 0 {
+				return nil, fmt.Errorf("csv header missing required column: %s", strings.Join(missing, ", "))
 			}
-
-			events = append(events, *event)
+			continue
 		}
+
+		if !rowHasIndexes(record, nameIdx, monthIdx, dayIdx, yearIdx, calTypeIdx) {
+			return nil, fmt.Errorf("csv record at line %d has %d fields", i, len(record))
+		}
+		event, err := newEvent(record[nameIdx], record[monthIdx], record[dayIdx],
+			record[yearIdx], record[calTypeIdx])
+		if err != nil {
+			return nil, fmt.Errorf("parse csv event at line %d in record %v: %w", i, record, err)
+		}
+		events = append(events, *event)
 	}
 	return events, nil
+}
+
+func missingColumns(nameIdx, monthIdx, dayIdx, yearIdx, calTypeIdx int) []string {
+	var missing []string
+	if nameIdx < 0 {
+		missing = append(missing, "name")
+	}
+	if monthIdx < 0 {
+		missing = append(missing, "month")
+	}
+	if dayIdx < 0 {
+		missing = append(missing, "day")
+	}
+	if yearIdx < 0 {
+		missing = append(missing, "year")
+	}
+	if calTypeIdx < 0 {
+		missing = append(missing, "calendar_type")
+	}
+	return missing
+}
+
+func rowHasIndexes(record []string, indexes ...int) bool {
+	for _, idx := range indexes {
+		if idx < 0 || idx >= len(record) {
+			return false
+		}
+	}
+	return true
 }
 
 func newEvent(name, monthStr, dayStr, yearStr, calTypeStr string) (*Event, error) {
 	month, err := strconv.Atoi(monthStr)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("parse month %q: %w", monthStr, err)
 	}
 
 	day, err := strconv.Atoi(dayStr)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("parse day %q: %w", dayStr, err)
 	}
 
 	var year int
@@ -107,15 +158,14 @@ func newEvent(name, monthStr, dayStr, yearStr, calTypeStr string) (*Event, error
 	} else {
 		y, err := strconv.Atoi(yearStr)
 		if err != nil {
-			return nil, err
-		} else {
-			year = y
+			return nil, fmt.Errorf("parse year %q: %w", yearStr, err)
 		}
+		year = y
 	}
 
 	calType, err := common.ParseCalendarType(calTypeStr)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("parse calendar type %q: %w", calTypeStr, err)
 	}
 
 	return &Event{

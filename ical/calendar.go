@@ -45,10 +45,9 @@ type Object struct {
 func (obj Object) Transform() (string, error) {
 	output := &bytes.Buffer{}
 	if err := t.ExecuteTemplate(output, nameObject, obj); err != nil {
-		return "", err
-	} else {
-		return output.String(), nil
+		return "", fmt.Errorf("render ical object: %w", err)
 	}
+	return output.String(), nil
 }
 
 func NewObject(components []ComponentEvent) Object {
@@ -74,10 +73,9 @@ type ComponentEvent struct {
 func (cmpEvent ComponentEvent) Transform() (string, error) {
 	output := &bytes.Buffer{}
 	if err := t.ExecuteTemplate(output, nameComponent, cmpEvent); err != nil {
-		return "", err
-	} else {
-		return output.String(), nil
+		return "", fmt.Errorf("render ical component: %w", err)
 	}
+	return output.String(), nil
 }
 
 func NewComponentEvent(uid string, language common.Language, summary string, recurCnt int,

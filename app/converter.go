@@ -8,17 +8,17 @@ import (
 	"time"
 )
 
-func convertForSolar(event csv.Event, language common.Language, recurCnt, backCnt int, host string) []ical.ComponentEvent {
+func convertForSolar(event csv.Event, language common.Language, recurCnt, backCnt int, host string) ([]ical.ComponentEvent, error) {
 	now := time.Now()
 	startDate := common.NewDate(now.Year()-backCnt, event.Month, event.Day)
 
 	summary := event.Name
 	uid := ical.FormatUid(event.Name, startDate, event.CalendarType, host)
 	cmpEvent := ical.NewComponentEvent(uid, language, summary, recurCnt+backCnt, now, startDate)
-	return []ical.ComponentEvent{cmpEvent}
+	return []ical.ComponentEvent{cmpEvent}, nil
 }
 
-func convertForLunar(event csv.Event, language common.Language, recurCnt, backCnt int, host string) []ical.ComponentEvent {
+func convertForLunar(event csv.Event, language common.Language, recurCnt, backCnt int, host string) ([]ical.ComponentEvent, error) {
 	now := time.Now()
 	lunarYear, _, _, _ := common.SolarToLunar(now)
 	var cmpEvents []ical.ComponentEvent
@@ -30,10 +30,10 @@ func convertForLunar(event csv.Event, language common.Language, recurCnt, backCn
 		cmpEvent := ical.NewComponentEvent(uid, language, summary, 0, now, startDate)
 		cmpEvents = append(cmpEvents, cmpEvent)
 	}
-	return cmpEvents
+	return cmpEvents, nil
 }
 
-func convertForBirthdaySolar(event csv.Event, language common.Language, recurCnt, backCnt int, host string) []ical.ComponentEvent {
+func convertForBirthdaySolar(event csv.Event, language common.Language, recurCnt, backCnt int, host string) ([]ical.ComponentEvent, error) {
 	now := time.Now()
 	var cmpEvents []ical.ComponentEvent
 	for i := -backCnt; i < recurCnt; i++ {
@@ -51,18 +51,17 @@ func convertForBirthdaySolar(event csv.Event, language common.Language, recurCnt
 			summary, err = i18n.Summary(language, event.CalendarType, event.Name, -1)
 		}
 		if err != nil {
-			// FIXME 兼容错误处理
-			summary = err.Error()
+			return nil, err
 		}
 
 		uid := ical.FormatUid(event.Name, startDate, event.CalendarType, host)
 		cmpEvent := ical.NewComponentEvent(uid, language, summary, 0, now, startDate)
 		cmpEvents = append(cmpEvents, cmpEvent)
 	}
-	return cmpEvents
+	return cmpEvents, nil
 }
 
-func convertForBirthdayLunar(event csv.Event, language common.Language, recurCnt, backCnt int, host string) []ical.ComponentEvent {
+func convertForBirthdayLunar(event csv.Event, language common.Language, recurCnt, backCnt int, host string) ([]ical.ComponentEvent, error) {
 	now := time.Now()
 	lunarYear, _, _, _ := common.SolarToLunar(now)
 	var cmpEvents []ical.ComponentEvent
@@ -81,13 +80,12 @@ func convertForBirthdayLunar(event csv.Event, language common.Language, recurCnt
 			summary, err = i18n.Summary(language, event.CalendarType, event.Name, -1)
 		}
 		if err != nil {
-			// FIXME 兼容错误处理
-			summary = err.Error()
+			return nil, err
 		}
 
 		uid := ical.FormatUid(event.Name, startDate, event.CalendarType, host)
 		cmpEvent := ical.NewComponentEvent(uid, language, summary, 0, now, startDate)
 		cmpEvents = append(cmpEvents, cmpEvent)
 	}
-	return cmpEvents
+	return cmpEvents, nil
 }

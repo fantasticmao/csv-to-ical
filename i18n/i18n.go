@@ -69,16 +69,15 @@ func parseLanguage(fileName string) (common.Language, error) {
 }
 
 func parseStuffs(fileName string) (*stuffs, error) {
-	if data, err := i18nFs.ReadFile(fileName); err != nil {
-		return nil, err
-	} else {
-		stuffs := &stuffs{}
-		if err = yaml.Unmarshal(data, stuffs); err != nil {
-			return nil, err
-		} else {
-			return stuffs, err
-		}
+	data, err := i18nFs.ReadFile(fileName)
+	if err != nil {
+		return nil, fmt.Errorf("read i18n file %q: %w", fileName, err)
 	}
+	parsed := &stuffs{}
+	if err = yaml.Unmarshal(data, parsed); err != nil {
+		return nil, fmt.Errorf("unmarshal i18n file %q: %w", fileName, err)
+	}
+	return parsed, nil
 }
 
 func namingTemplate(language common.Language, calType common.CalendarType, withAge bool) string {
@@ -94,7 +93,7 @@ func Summary(language common.Language, calType common.CalendarType, name string,
 	output := &bytes.Buffer{}
 	templateName := namingTemplate(language, calType, age > 0)
 	if err := t.ExecuteTemplate(output, templateName, data); err != nil {
-		return "", err
+		return "", fmt.Errorf("render summary template %q: %w", templateName, err)
 	}
 	return output.String(), nil
 }

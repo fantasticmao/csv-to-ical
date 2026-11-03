@@ -1,6 +1,7 @@
 package common
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
 	"sync"
@@ -19,9 +20,12 @@ func InitHttpClient(clientConf HttpClient) {
 				Proxy: func(*http.Request) (*url.URL, error) {
 					if clientConf.Proxy == "" {
 						return nil, nil
-					} else {
-						return url.Parse(clientConf.Proxy)
 					}
+					parsed, err := url.Parse(clientConf.Proxy)
+					if err != nil {
+						return nil, fmt.Errorf("parse http proxy %q: %w", clientConf.Proxy, err)
+					}
+					return parsed, nil
 				},
 			},
 			Timeout: time.Duration(clientConf.Timeout) * time.Millisecond,

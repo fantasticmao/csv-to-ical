@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/fantasticmao/csv-to-ical/log"
 	"gopkg.in/yaml.v3"
+	"net/url"
 	"os"
 )
 
@@ -42,23 +43,40 @@ func (provider *CsvProvider) UnmarshalYAML(value *yaml.Node) error {
 }
 
 func (cfg *Config) validate() error {
+	if err := validateProxy(cfg.HttpClient.Proxy); err != nil {
+		return err
+	}
 	for key, val := range cfg.CsvProviders {
 		if val.File == "" && val.Url == "" {
 			return fmt.Errorf("file and url fields in key: '%v' cannot both be empty", key)
 		}
 		if _, err := ParseLanguage(val.Language); err != nil {
-			return err
+			return fmt.Errorf("language in key %q: %w", key, err)
 		}
 		if val.RecurCnt < 0 {
 			return fmt.Errorf("recurCnt in key: '%v' cannot be negative", key)
 		} else if val.RecurCnt > 5 {
-			return fmt.Errorf("recurCnt in key: '%v' cannot be grater than 5", key)
+			return fmt.Errorf("recurCnt in key: '%v' cannot be greater than 5", key)
 		}
 		if val.BackCnt < 0 {
 			return fmt.Errorf("backCnt in key: '%v' cannot be negative", key)
 		} else if val.BackCnt > 3 {
-			return fmt.Errorf("backCnt in key: '%v' cannot be grater than 3", key)
+			return fmt.Errorf("backCnt in key: '%v' cannot be greater than 3", key)
 		}
+	}
+	return nil
+}
+
+func validateProxy(proxy string) error {
+	if proxy == "" {
+		return nil
+	}
+	parsed, err := url.Parse(proxy)
+	if err != nil {
+		return fmt.Errorf("parse http proxy %q: %w", proxy, err)
+	}
+	if parsed.Scheme == "" || parsed.Host == "" {
+		return fmt.Errorf("parse http proxy %q: scheme and host are required", proxy)
 	}
 	return nil
 }
@@ -70,7 +88,7 @@ func ParseConfig(path string) (*Config, error) {
 			log.Info("config file: '%v' does not exist, falling back to default settings", path)
 			data = []byte("")
 		} else {
-			return nil, err
+			return nil, fmt.Errorf("read config %q: %w", path, err)
 		}
 	}
 
@@ -82,10 +100,10 @@ func ParseConfig(path string) (*Config, error) {
 	}
 
 	if err = yaml.Unmarshal(data, config); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("unmarshal config %q: %w", path, err)
 	}
 	if err = config.validate(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("invalid config: %w", err)
 	}
 
 	InitHttpClient(config.HttpClient)

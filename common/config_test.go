@@ -1,7 +1,11 @@
 package common
 
 import (
+	"errors"
 	"github.com/stretchr/testify/assert"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -24,4 +28,35 @@ func TestParseConfig(t *testing.T) {
 	assert.Equal(t, "en", config.CsvProviders["bar"].Language)
 	assert.Equal(t, 3, config.CsvProviders["bar"].RecurCnt)
 	assert.Equal(t, 1, config.CsvProviders["bar"].BackCnt)
+}
+
+func TestParseConfigInvalidProxy(t *testing.T) {
+	path := writeConfig(t, "http-client:\n  proxy: \"127.0.0.1:7890\"\n")
+	_, err := ParseConfig(path)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "parse http proxy")
+}
+
+func TestParseConfigInvalidLanguage(t *testing.T) {
+	path := writeConfig(t, "csv-providers:\n  foo:\n    file: events.csv\n    language: fr\n")
+	_, err := ParseConfig(path)
+	assert.Error(t, err)
+	assert.True(t, errorChainContains(err, "unsupported language"))
+}
+
+func writeConfig(t *testing.T, content string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	assert.Nil(t, os.WriteFile(path, []byte(content), 0o644))
+	return path
+}
+
+func errorChainContains(err error, text string) bool {
+	for err != nil {
+		if strings.Contains(err.Error(), text) {
+			return true
+		}
+		err = errors.Unwrap(err)
+	}
+	return false
 }

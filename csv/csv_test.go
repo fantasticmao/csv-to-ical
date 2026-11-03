@@ -2,9 +2,13 @@ package csv
 
 import (
 	"encoding/base64"
+	"errors"
 	"github.com/fantasticmao/csv-to-ical/common"
 	"github.com/stretchr/testify/assert"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -84,4 +88,53 @@ func validate(t *testing.T, events []Event) {
 	assert.Equal(t, 1, events[7].Day)
 	assert.Equal(t, -1, events[7].Year)
 	assert.Equal(t, common.BirthdayLunar, events[7].CalendarType)
+}
+
+func TestParseEventInvalidCalendarType(t *testing.T) {
+	path := writeCSV(t, "name,month,day,year,calendar_type\nTom,1,1,2000,not_a_type\n")
+	_, err := ParseEventFromFile(path)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "line 1")
+	assert.Contains(t, leafError(err).Error(), "unsupported calendar type")
+}
+
+func TestParseEventMissingColumn(t *testing.T) {
+	path := writeCSV(t, "name,month,day,year\nTom,1,1,2000\n")
+	_, err := ParseEventFromFile(path)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "calendar_type")
+}
+
+func TestParseEventShortRecord(t *testing.T) {
+	path := writeCSV(t, "name,month,day,year,calendar_type\nTom,1\n")
+	_, err := ParseEventFromFile(path)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "line 1")
+}
+
+func TestParseEventFromUrlUpstreamStatus(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	t.Cleanup(upstream.Close)
+
+	_, err := ParseEventFromUrl(upstream.URL)
+	assert.ErrorIs(t, err, ErrUpstream)
+}
+
+func writeCSV(t *testing.T, content string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "events.csv")
+	assert.Nil(t, os.WriteFile(path, []byte(content), 0o644))
+	return path
+}
+
+func leafError(err error) error {
+	for {
+		next := errors.Unwrap(err)
+		if next == nil {
+			return err
+		}
+		err = next
+	}
 }
