@@ -12,9 +12,34 @@ GO_BUILD=CGO_ENABLED=0 go build -trimpath -ldflags \
 PLATFORM_LIST=darwin-amd64 darwin-arm64 linux-amd64 linux-armv5 linux-armv6 linux-armv7 linux-armv8 \
 	windows-amd64 windows-arm64
 
-default: build
+.PHONY: get format clean test help
+
+get:
+	go get -u -t ./...
+
+format:
+	go fmt ./...
+
+clean:
+	rm $(BIN_DIR)/*
+
+test:
+	go test ./... -race -coverprofile=coverage.txt -covermode=atomic -v
+
+help:
+	@echo 'make get: get dependencies'
+	@echo 'make format: format code'
+	@echo 'make clean: clean project'
+	@echo 'make test: test project'
+	@echo 'make [build]: compile and build project'
+	@echo 'make build-all: compile and build project for all platform'
+	@echo 'make build-docker: compile and build project for Docker'
 
 .PHONY: default
+
+default: build
+
+.PHONY: build build-all build-docker
 
 build: darwin-amd64 linux-amd64 windows-amd64 # Most used
 
@@ -22,8 +47,6 @@ build-all: $(PLATFORM_LIST)
 
 build-docker:
 	$(GO_BUILD) -o $(BIN_DIR)/$(NAME)-$@
-
-.PHONY: build build-all build-docker
 
 darwin-amd64:
 	GOARCH=amd64 GOOS=darwin $(GO_BUILD) -o $(BIN_DIR)/$(NAME)-$@
@@ -51,22 +74,3 @@ windows-amd64:
 
 windows-arm64:
 	GOARCH=arm64 GOOS=windows $(GO_BUILD) -o $(BIN_DIR)/$(NAME)-$@.exe
-
-test:
-	go test ./... -race -coverprofile=coverage.txt -covermode=atomic -v
-
-.PHONY: test
-
-clean:
-	rm $(BIN_DIR)/*
-
-.PHONY: clean
-
-help:
-	@echo 'make clean: clean project'
-	@echo 'make test: compile and test project'
-	@echo 'make [build]: compile and build project'
-	@echo 'make build-all: compile and build project for all platform'
-	@echo 'make build-docker: compile and build project for Docker'
-
-.PHONY: clean
