@@ -12,7 +12,7 @@ GO_BUILD=CGO_ENABLED=0 go build -trimpath -ldflags \
 PLATFORM_LIST=darwin-amd64 darwin-arm64 linux-amd64 linux-armv5 linux-armv6 linux-armv7 linux-armv8 \
 	windows-amd64 windows-arm64
 
-.PHONY: get format clean test help
+.PHONY: get format clean test run help
 
 get:
 	go get -u -t ./...
@@ -26,11 +26,15 @@ clean:
 test:
 	go test ./... -race -coverprofile=coverage.txt -covermode=atomic -v
 
+run:
+	go run main.go
+
 help:
 	@echo 'make get: get dependencies'
 	@echo 'make format: format code'
 	@echo 'make clean: clean project'
 	@echo 'make test: test project'
+	@echo 'make run: run project'
 	@echo 'make [build]: compile and build project'
 	@echo 'make build-all: compile and build project for all platform'
 	@echo 'make build-docker: compile and build project for Docker'
