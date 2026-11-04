@@ -1,11 +1,12 @@
 package app
 
 import (
+	"strconv"
+	"time"
+
 	"github.com/gin-gonic/gin"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"strconv"
-	"time"
 )
 
 var apiSummary = prometheus.NewSummaryVec(

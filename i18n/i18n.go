@@ -4,10 +4,11 @@ import (
 	"bytes"
 	"embed"
 	"fmt"
-	"github.com/fantasticmao/csv-to-ical/common"
-	"github.com/fantasticmao/csv-to-ical/log"
-	"gopkg.in/yaml.v3"
+	"log/slog"
 	"text/template"
+
+	"github.com/fantasticmao/csv-to-ical/common"
+	"gopkg.in/yaml.v3"
 )
 
 var t = template.New("i18n")
@@ -25,13 +26,15 @@ var i18nFs embed.FS
 func init() {
 	entries, err := i18nFs.ReadDir(".")
 	if err != nil {
-		log.Panic(err, "read i18n files error")
+		slog.Error("read i18n files error", "err", err)
+		panic(fmt.Errorf("read i18n files error: %w", err))
 	}
 
 	for _, entry := range entries {
 		info, err := entry.Info()
 		if err != nil {
-			log.Panic(err, "get i18n file info error")
+			slog.Error("get i18n file info error", "err", err)
+			panic(fmt.Errorf("get i18n file info error: %w", err))
 		}
 		if info.IsDir() {
 			continue
@@ -40,18 +43,21 @@ func init() {
 
 		language, err := parseLanguage(fileName)
 		if err != nil {
-			log.Panic(err, "parse i18n language error, file name: '%v'", fileName)
+			slog.Error("parse i18n language error", "file_name", fileName, "err", err)
+			panic(fmt.Errorf("parse i18n language error, file name: %q: %w", fileName, err))
 		}
 
 		stuffs, err := parseStuffs(fileName)
 		if err != nil {
-			log.Panic(err, "parse i18n content error, file name: '%v'", fileName)
+			slog.Error("parse i18n content error", "file_name", fileName, "err", err)
+			panic(fmt.Errorf("parse i18n content error, file name: %q: %w", fileName, err))
 		}
 
 		for calTypeStr, stuff := range *stuffs {
 			calType, err := common.ParseCalendarType(calTypeStr)
 			if err != nil {
-				log.Panic(err, "parse i18n calendar type error, type string: '%v'", calTypeStr)
+				slog.Error("parse i18n calendar type error", "type_string", calTypeStr, "err", err)
+				panic(fmt.Errorf("parse i18n calendar type error, type string: %q: %w", calTypeStr, err))
 			}
 
 			name := namingTemplate(language, calType, false)

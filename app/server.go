@@ -3,15 +3,16 @@ package app
 import (
 	"errors"
 	"fmt"
-	"github.com/fantasticmao/csv-to-ical/common"
-	"github.com/fantasticmao/csv-to-ical/csv"
-	"github.com/fantasticmao/csv-to-ical/ical"
-	"github.com/fantasticmao/csv-to-ical/log"
-	"github.com/gin-gonic/gin"
+	"log/slog"
 	"net/http"
 	"path"
 	"runtime"
 	"strconv"
+
+	"github.com/fantasticmao/csv-to-ical/common"
+	"github.com/fantasticmao/csv-to-ical/csv"
+	"github.com/fantasticmao/csv-to-ical/ical"
+	"github.com/gin-gonic/gin"
 )
 
 func HomeHandler() gin.HandlerFunc {
@@ -158,9 +159,9 @@ func writeError(c *gin.Context, status int, public string, err error) {
 		logged = errors.New(public)
 	}
 	if status >= http.StatusInternalServerError {
-		log.Error("%s %s: %v", c.Request.Method, c.Request.URL.Path, logged)
+		slog.Error("http request failed", "method", c.Request.Method, "path", c.Request.URL.Path, "err", logged)
 	} else {
-		log.Info("%s %s: %v", c.Request.Method, c.Request.URL.Path, logged)
+		slog.Info("http request failed", "method", c.Request.Method, "path", c.Request.URL.Path, "err", logged)
 	}
 	c.String(status, public)
 }

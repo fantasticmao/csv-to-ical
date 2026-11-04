@@ -1,9 +1,10 @@
 package ical
 
 import (
+	"testing"
+
 	"github.com/fantasticmao/csv-to-ical/common"
 	"github.com/stretchr/testify/assert"
-	"testing"
 )
 
 func TestObject_String(t *testing.T) {

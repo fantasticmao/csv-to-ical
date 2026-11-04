@@ -3,9 +3,10 @@ package ical
 import (
 	"bytes"
 	"fmt"
-	"github.com/fantasticmao/csv-to-ical/common"
 	"text/template"
 	"time"
+
+	"github.com/fantasticmao/csv-to-ical/common"
 )
 
 var t = template.New("iCalendar")

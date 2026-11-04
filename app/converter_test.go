@@ -1,10 +1,11 @@
 package app
 
 import (
+	"testing"
+
 	"github.com/fantasticmao/csv-to-ical/common"
 	"github.com/fantasticmao/csv-to-ical/csv"
 	"github.com/stretchr/testify/assert"
-	"testing"
 )
 
 func TestCsvToIcalBirthdayLanguageError(t *testing.T) {

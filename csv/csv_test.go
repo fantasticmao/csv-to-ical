@@ -3,13 +3,14 @@ package csv
 import (
 	"encoding/base64"
 	"errors"
-	"github.com/fantasticmao/csv-to-ical/common"
-	"github.com/stretchr/testify/assert"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/fantasticmao/csv-to-ical/common"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestParseEventFromFile(t *testing.T) {

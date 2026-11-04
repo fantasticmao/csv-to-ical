@@ -1,11 +1,12 @@
 package app
 
 import (
+	"time"
+
 	"github.com/fantasticmao/csv-to-ical/common"
 	"github.com/fantasticmao/csv-to-ical/csv"
 	"github.com/fantasticmao/csv-to-ical/i18n"
 	"github.com/fantasticmao/csv-to-ical/ical"
-	"time"
 )
 
 func convertForSolar(event csv.Event, language common.Language, recurCnt, backCnt int, host string) ([]ical.ComponentEvent, error) {

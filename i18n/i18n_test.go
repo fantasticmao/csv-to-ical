@@ -1,9 +1,10 @@
 package i18n
 
 import (
+	"testing"
+
 	"github.com/fantasticmao/csv-to-ical/common"
 	"github.com/stretchr/testify/assert"
-	"testing"
 )
 
 func Test_namingTemplate(t *testing.T) {

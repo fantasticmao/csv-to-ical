@@ -3,10 +3,11 @@ package common
 import (
 	"errors"
 	"fmt"
-	"github.com/fantasticmao/csv-to-ical/log"
-	"gopkg.in/yaml.v3"
+	"log/slog"
 	"net/url"
 	"os"
+
+	"gopkg.in/yaml.v3"
 )
 
 type Config struct {
@@ -85,7 +86,7 @@ func ParseConfig(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			log.Info("config file: '%v' does not exist, falling back to default settings", path)
+			slog.Info("config file does not exist, falling back to default settings", "path", path)
 			data = []byte("")
 		} else {
 			return nil, fmt.Errorf("read config %q: %w", path, err)

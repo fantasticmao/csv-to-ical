@@ -5,12 +5,13 @@ import (
 	"encoding/csv"
 	"errors"
 	"fmt"
-	"github.com/fantasticmao/csv-to-ical/common"
 	"io"
 	"net/http"
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/fantasticmao/csv-to-ical/common"
 )
 
 var ErrUpstream = errors.New("upstream csv")
