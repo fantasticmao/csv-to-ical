@@ -162,7 +162,7 @@ document.addEventListener('DOMContentLoaded', function () {
       bytes.forEach(b => binary += String.fromCharCode(b));
       const base64Content = btoa(binary);
       const urlEncodedContent = encodeURIComponent(base64Content);
-      const subscriptionLink = `https://csv-to-ical.fantasticmao.cn/remote?base64=${urlEncodedContent}`;
+      const subscriptionLink = `https://csv-to-ical.fantasticmao.com/remote?base64=${urlEncodedContent}`;
       window.open(subscriptionLink, '_blank');
     } catch (e) {
       console.error("Failed to encode CSV content: ", e);
@@ -178,7 +178,7 @@ document.addEventListener('DOMContentLoaded', function () {
       bytes.forEach(b => binary += String.fromCharCode(b));
       const base64Content = btoa(binary);
       const urlEncodedContent = encodeURIComponent(base64Content);
-      const webcalLink = `webcal://csv-to-ical.fantasticmao.cn/remote?base64=${urlEncodedContent}`;
+      const webcalLink = `webcal://csv-to-ical.fantasticmao.com/remote?base64=${urlEncodedContent}`;
       window.open(webcalLink, '_self');
     } catch (e) {
       console.error("Failed to encode CSV content for subscription: ", e);

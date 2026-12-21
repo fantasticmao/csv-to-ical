@@ -12,11 +12,11 @@ README [English](README.md) | [中文](README_ZH.md)
 
 ## What is this
 
-CSV-to-iCal is a rapidly deployable Web application based on the Go language, used to convert [CSV](https://datatracker.ietf.org/doc/html/rfc4180) format content into [iCal](https://datatracker.ietf.org/doc/html/rfc5545) format online subscription links. For example, you can import calendar events from [calendar_test.csv](csv/testdata/calendar_test.csv) into your iOS Calendar / Google Calendar by subscribing to the URL <https://csv-to-ical.fantasticmao.cn/remote?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffantasticmao%2Fcsv-to-ical%2Fmain%2Fcsv%2Ftestdata%2Fcalendar_test.csv>.
+CSV-to-iCal is a rapidly deployable Web application based on the Go language, used to convert [CSV](https://datatracker.ietf.org/doc/html/rfc4180) format content into [iCal](https://datatracker.ietf.org/doc/html/rfc5545) format online subscription links. For example, you can import calendar events from [calendar_test.csv](csv/testdata/calendar_test.csv) into your iOS Calendar / Google Calendar by subscribing to the URL <https://csv-to-ical.fantasticmao.com/remote?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffantasticmao%2Fcsv-to-ical%2Fmain%2Fcsv%2Ftestdata%2Fcalendar_test.csv>.
 
 ![usage](usage.png)
 
-[csv-to-ical.fantasticmao.cn](https://csv-to-ical.fantasticmao.cn) is an out-of-the-box CSV-to-iCal service instance provided for general users, actually running on my HomeLab and exposed to the public network via Cloudflare Tunnel.
+[csv-to-ical.fantasticmao.com](https://csv-to-ical.fantasticmao.com) is an out-of-the-box CSV-to-iCal service instance provided for general users, actually running on my HomeLab and exposed to the public network via Cloudflare Tunnel.
 
 CSV-to-iCal currently supports the following features:
 
