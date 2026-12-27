@@ -1,6 +1,7 @@
 package csv
 
 import (
+	"bufio"
 	"encoding/base64"
 	"encoding/csv"
 	"errors"
@@ -65,7 +66,12 @@ func ParseEventFromBase64(data string) ([]Event, error) {
 }
 
 func parseEvent(reader io.Reader) ([]Event, error) {
-	csvReader := csv.NewReader(reader)
+	const bom = "\ufeff"
+	buffered := bufio.NewReader(reader)
+	if prefix, err := buffered.Peek(len(bom)); err == nil && string(prefix) == bom {
+		buffered.Discard(len(bom))
+	}
+	csvReader := csv.NewReader(buffered)
 	csvReader.FieldsPerRecord = -1
 
 	nameIdx, monthIdx, dayIdx, yearIdx, calTypeIdx := -1, -1, -1, -1, -1
