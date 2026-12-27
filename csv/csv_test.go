@@ -21,6 +21,17 @@ func TestParseEventFromFile(t *testing.T) {
 	validate(t, events)
 }
 
+func TestParseEventWithUTF8BOM(t *testing.T) {
+	for _, header := range []string{"name", "\"Name\""} {
+		content := "\ufeff" + header + ",month,day,year,calendar_type\r\n\ufeffTom,1,1,2000,solar\r\n"
+		events, err := ParseEventFromFile(writeCSV(t, content))
+		assert.NoError(t, err)
+		if assert.Len(t, events, 1) {
+			assert.Equal(t, "\ufeffTom", events[0].Name)
+		}
+	}
+}
+
 func TestParseEventFromUrl(t *testing.T) {
 	events, err := ParseEventFromUrl("https://raw.githubusercontent.com/fantasticmao/csv-to-ical/main/csv/testdata/calendar_test.csv")
 	assert.Nil(t, err)
